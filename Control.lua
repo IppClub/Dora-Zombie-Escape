@@ -10,139 +10,145 @@ local Size <const> = Size -- 11
 local math <const> = math -- 11
 local Director <const> = Director -- 11
 local Keyboard <const> = Keyboard -- 11
+local Controller <const> = Controller -- 11
 local Node <const> = Node -- 11
 local Store = Data.store -- 13
 Store.controlPlayer = "KidW" -- 15
 local playerGroup = Group({ -- 16
 	"player" -- 16
 }) -- 16
-local updatePlayerControl -- 17
-updatePlayerControl = function(key, flag) -- 17
-	local player = playerGroup:find(function(self) -- 18
-		return self.unit.tag == Store.controlPlayer -- 18
-	end) -- 18
-	if player then -- 18
-		player.unit.data[key] = flag -- 19
-	end -- 18
-end -- 17
-do -- 21
-	local _with_0 = AlignNode(true) -- 21
-	_with_0:css('flex-direction: column-reverse') -- 22
-	_with_0.visible = false -- 23
-	_with_0:addChild((function() -- 24
-		local _with_1 = AlignNode() -- 24
-		_with_1:css("\n			width: auto;\n			height: 60;\n			margin: 0, 20, 40;\n			flex-direction: row;\n			justify-content: space-between\n		") -- 25
-		_with_1:addChild((function() -- 32
-			local _with_2 = AlignNode() -- 32
-			_with_2:css('height: 60; width: 0') -- 33
-			_with_2:addChild((function() -- 34
-				local _with_3 = Menu() -- 34
-				_with_3.anchor = Vec2.zero -- 35
-				_with_3.size = Size(130, 60) -- 36
-				_with_3:addChild((function() -- 37
-					local _with_4 = CircleButton({ -- 38
-						text = "Left", -- 38
-						radius = 60, -- 39
-						fontSize = math.floor(36) -- 40
-					}) -- 37
-					_with_4.scaleX = 0.5 -- 42
-					_with_4.scaleY = 0.5 -- 42
-					_with_4.anchor = Vec2.zero -- 43
-					_with_4:slot("TapBegan", function() -- 44
-						return updatePlayerControl("keyLeft", true) -- 44
-					end) -- 44
-					_with_4:slot("TapEnded", function() -- 45
-						return updatePlayerControl("keyLeft", false) -- 45
-					end) -- 45
-					return _with_4 -- 37
-				end)()) -- 37
-				_with_3:addChild((function() -- 46
-					local _with_4 = CircleButton({ -- 47
-						text = "Right", -- 47
-						x = 70, -- 48
-						radius = 60, -- 49
-						fontSize = math.floor(36) -- 50
-					}) -- 46
-					_with_4.scaleX = 0.5 -- 52
-					_with_4.scaleY = 0.5 -- 52
-					_with_4.anchor = Vec2.zero -- 53
-					_with_4:slot("TapBegan", function() -- 54
-						return updatePlayerControl("keyRight", true) -- 54
-					end) -- 54
-					_with_4:slot("TapEnded", function() -- 55
-						return updatePlayerControl("keyRight", false) -- 55
-					end) -- 55
-					return _with_4 -- 46
-				end)()) -- 46
-				return _with_3 -- 34
-			end)()) -- 34
-			return _with_2 -- 32
-		end)()) -- 32
-		_with_1:addChild((function() -- 56
-			local _with_2 = AlignNode() -- 56
-			_with_2:css('height: 60; width: 0') -- 57
-			_with_2:addChild((function() -- 58
-				local _with_3 = Menu() -- 58
-				_with_3.anchor = Vec2(1, 0) -- 59
-				_with_3.size = Size(130, 60) -- 60
-				_with_3:addChild((function() -- 61
-					local _with_4 = CircleButton({ -- 62
-						text = "Jump", -- 62
-						radius = 60, -- 63
-						fontSize = math.floor(36) -- 64
-					}) -- 61
-					_with_4.scaleX = 0.5 -- 66
-					_with_4.scaleY = 0.5 -- 66
-					_with_4.anchor = Vec2.zero -- 67
-					_with_4:slot("TapBegan", function() -- 68
-						return updatePlayerControl("keyUp", true) -- 68
-					end) -- 68
-					_with_4:slot("TapEnded", function() -- 69
-						return updatePlayerControl("keyUp", false) -- 69
-					end) -- 69
-					return _with_4 -- 61
-				end)()) -- 61
-				_with_3:addChild((function() -- 70
-					local _with_4 = CircleButton({ -- 71
-						text = "Shoot", -- 71
-						x = 70, -- 72
-						radius = 60, -- 73
-						fontSize = math.floor(36) -- 74
-					}) -- 70
-					_with_4.scaleX = 0.5 -- 76
-					_with_4.scaleY = 0.5 -- 76
-					_with_4.anchor = Vec2.zero -- 77
-					_with_4:slot("TapBegan", function() -- 78
-						return updatePlayerControl("keyShoot", true) -- 78
-					end) -- 78
-					_with_4:slot("TapEnded", function() -- 79
-						return updatePlayerControl("keyShoot", false) -- 79
-					end) -- 79
-					return _with_4 -- 70
-				end)()) -- 70
-				return _with_3 -- 58
-			end)()) -- 58
-			return _with_2 -- 56
-		end)()) -- 56
-		return _with_1 -- 24
-	end)()) -- 24
-	_with_0:addTo((function() -- 80
-		local _with_1 = Director.ui -- 80
-		_with_1.renderGroup = true -- 81
-		return _with_1 -- 80
-	end)()) -- 80
-end -- 21
-Store.keyboardEnabled = false -- 83
-local keyboardControl -- 84
-keyboardControl = function() -- 84
-	if not Store.keyboardEnabled then -- 85
-		return -- 85
-	end -- 85
-	updatePlayerControl("keyLeft", Keyboard:isKeyPressed("A")) -- 86
-	updatePlayerControl("keyRight", Keyboard:isKeyPressed("D")) -- 87
-	updatePlayerControl("keyUp", Keyboard:isKeyPressed("K")) -- 88
-	return updatePlayerControl("keyShoot", Keyboard:isKeyPressed("J")) -- 89
-end -- 84
-local _with_0 = Node() -- 91
-_with_0:schedule(keyboardControl) -- 92
-return _with_0 -- 91
+local touch = { } -- 17
+local updatePlayerControl -- 18
+updatePlayerControl = function(key, flag) -- 18
+	touch[key] = flag -- 19
+end -- 18
+local applyControl -- 20
+applyControl = function(key, flag) -- 20
+	local player = playerGroup:find(function(self) -- 21
+		return self.unit.tag == Store.controlPlayer -- 21
+	end) -- 21
+	if player then -- 21
+		player.unit.data[key] = flag -- 22
+	end -- 21
+end -- 20
+do -- 24
+	local _with_0 = AlignNode(true) -- 24
+	_with_0:css('flex-direction: column-reverse') -- 25
+	_with_0.visible = false -- 26
+	_with_0:addChild((function() -- 27
+		local _with_1 = AlignNode() -- 27
+		_with_1:css("\n			width: auto;\n			height: 60;\n			margin: 0, 20, 40;\n			flex-direction: row;\n			justify-content: space-between\n		") -- 28
+		_with_1:addChild((function() -- 35
+			local _with_2 = AlignNode() -- 35
+			_with_2:css('height: 60; width: 0') -- 36
+			_with_2:addChild((function() -- 37
+				local _with_3 = Menu() -- 37
+				_with_3.anchor = Vec2.zero -- 38
+				_with_3.size = Size(130, 60) -- 39
+				_with_3:addChild((function() -- 40
+					local _with_4 = CircleButton({ -- 41
+						text = "Left", -- 41
+						radius = 60, -- 42
+						fontSize = math.floor(36) -- 43
+					}) -- 40
+					_with_4.scaleX = 0.5 -- 45
+					_with_4.scaleY = 0.5 -- 45
+					_with_4.anchor = Vec2.zero -- 46
+					_with_4:slot("TapBegan", function() -- 47
+						return updatePlayerControl("keyLeft", true) -- 47
+					end) -- 47
+					_with_4:slot("TapEnded", function() -- 48
+						return updatePlayerControl("keyLeft", false) -- 48
+					end) -- 48
+					return _with_4 -- 40
+				end)()) -- 40
+				_with_3:addChild((function() -- 49
+					local _with_4 = CircleButton({ -- 50
+						text = "Right", -- 50
+						x = 70, -- 51
+						radius = 60, -- 52
+						fontSize = math.floor(36) -- 53
+					}) -- 49
+					_with_4.scaleX = 0.5 -- 55
+					_with_4.scaleY = 0.5 -- 55
+					_with_4.anchor = Vec2.zero -- 56
+					_with_4:slot("TapBegan", function() -- 57
+						return updatePlayerControl("keyRight", true) -- 57
+					end) -- 57
+					_with_4:slot("TapEnded", function() -- 58
+						return updatePlayerControl("keyRight", false) -- 58
+					end) -- 58
+					return _with_4 -- 49
+				end)()) -- 49
+				return _with_3 -- 37
+			end)()) -- 37
+			return _with_2 -- 35
+		end)()) -- 35
+		_with_1:addChild((function() -- 59
+			local _with_2 = AlignNode() -- 59
+			_with_2:css('height: 60; width: 0') -- 60
+			_with_2:addChild((function() -- 61
+				local _with_3 = Menu() -- 61
+				_with_3.anchor = Vec2(1, 0) -- 62
+				_with_3.size = Size(130, 60) -- 63
+				_with_3:addChild((function() -- 64
+					local _with_4 = CircleButton({ -- 65
+						text = "Jump", -- 65
+						radius = 60, -- 66
+						fontSize = math.floor(36) -- 67
+					}) -- 64
+					_with_4.scaleX = 0.5 -- 69
+					_with_4.scaleY = 0.5 -- 69
+					_with_4.anchor = Vec2.zero -- 70
+					_with_4:slot("TapBegan", function() -- 71
+						return updatePlayerControl("keyUp", true) -- 71
+					end) -- 71
+					_with_4:slot("TapEnded", function() -- 72
+						return updatePlayerControl("keyUp", false) -- 72
+					end) -- 72
+					return _with_4 -- 64
+				end)()) -- 64
+				_with_3:addChild((function() -- 73
+					local _with_4 = CircleButton({ -- 74
+						text = "Shoot", -- 74
+						x = 70, -- 75
+						radius = 60, -- 76
+						fontSize = math.floor(36) -- 77
+					}) -- 73
+					_with_4.scaleX = 0.5 -- 79
+					_with_4.scaleY = 0.5 -- 79
+					_with_4.anchor = Vec2.zero -- 80
+					_with_4:slot("TapBegan", function() -- 81
+						return updatePlayerControl("keyShoot", true) -- 81
+					end) -- 81
+					_with_4:slot("TapEnded", function() -- 82
+						return updatePlayerControl("keyShoot", false) -- 82
+					end) -- 82
+					return _with_4 -- 73
+				end)()) -- 73
+				return _with_3 -- 61
+			end)()) -- 61
+			return _with_2 -- 59
+		end)()) -- 59
+		return _with_1 -- 27
+	end)()) -- 27
+	_with_0:addTo((function() -- 83
+		local _with_1 = Director.ui -- 83
+		_with_1.renderGroup = true -- 84
+		return _with_1 -- 83
+	end)()) -- 83
+end -- 24
+Store.keyboardEnabled = false -- 86
+local keyboardControl -- 87
+keyboardControl = function() -- 87
+	if not Store.manualControl then -- 88
+		return -- 88
+	end -- 88
+	applyControl("keyLeft", touch.keyLeft or Keyboard:isKeyPressed("A") or Controller:isButtonPressed(0, "dpleft") or Controller:getAxis(0, "leftx") < -0.3) -- 89
+	applyControl("keyRight", touch.keyRight or Keyboard:isKeyPressed("D") or Controller:isButtonPressed(0, "dpright") or Controller:getAxis(0, "leftx") > 0.3) -- 90
+	applyControl("keyUp", touch.keyUp or Keyboard:isKeyPressed("K") or Controller:isButtonPressed(0, "a")) -- 91
+	return applyControl("keyShoot", touch.keyShoot or Keyboard:isKeyPressed("J") or Controller:isButtonPressed(0, "x")) -- 92
+end -- 87
+local _with_0 = Node() -- 94
+_with_0:schedule(keyboardControl) -- 95
+return _with_0 -- 94

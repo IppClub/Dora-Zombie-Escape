@@ -57,7 +57,11 @@ world\schedule ->
 		changed, showDecisionTrace = Checkbox "AI Debug", showDecisionTrace
 		if changed
 			playerGroup\each => @unit.receivingDecisionTrace = showDecisionTrace
-		changed, userControl = Checkbox "Take Control", userControl
+		changed, userControl = Checkbox "Take Control (Enter / Start)", userControl
+		if Keyboard\isKeyDown("Return") or Controller\isButtonDown(0, "start")
+			userControl = not userControl
+			changed = true
+		Store.manualControl = userControl
 		if userControl
 			if Store.controlPlayer == "Zombie" and
 				not playerGroup\each =>

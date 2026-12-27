@@ -14,7 +14,10 @@ store: Store = Data
 
 Store.controlPlayer = "KidW"
 playerGroup = Group ["player",]
+touch = {}
 updatePlayerControl = (key, flag) ->
+	touch[key] = flag
+applyControl = (key, flag) ->
 	if player := playerGroup\find => @unit.tag == Store.controlPlayer
 		player.unit.data[key] = flag
 
@@ -82,11 +85,11 @@ with AlignNode true
 
 Store.keyboardEnabled = false
 keyboardControl = ->
-	return unless Store.keyboardEnabled
-	updatePlayerControl "keyLeft", Keyboard\isKeyPressed "A"
-	updatePlayerControl "keyRight", Keyboard\isKeyPressed "D"
-	updatePlayerControl "keyUp", Keyboard\isKeyPressed "K"
-	updatePlayerControl "keyShoot", Keyboard\isKeyPressed "J"
+	return unless Store.manualControl
+	applyControl "keyLeft", touch.keyLeft or Keyboard\isKeyPressed("A") or Controller\isButtonPressed(0, "dpleft") or Controller\getAxis(0, "leftx") < -0.3
+	applyControl "keyRight", touch.keyRight or Keyboard\isKeyPressed("D") or Controller\isButtonPressed(0, "dpright") or Controller\getAxis(0, "leftx") > 0.3
+	applyControl "keyUp", touch.keyUp or Keyboard\isKeyPressed("K") or Controller\isButtonPressed(0, "a")
+	applyControl "keyShoot", touch.keyShoot or Keyboard\isKeyPressed("J") or Controller\isButtonPressed(0, "x")
 
 with Node!
 	\schedule keyboardControl
