@@ -17,11 +17,11 @@ local Size <const> = Size -- 11
 local Entity <const> = Entity -- 11
 local DragFloat <const> = DragFloat -- 11
 local Checkbox <const> = Checkbox -- 11
-local Keyboard <const> = Keyboard -- 11
-local Controller <const> = Controller -- 11
 local Separator <const> = Separator -- 11
 local RadioButton <const> = RadioButton -- 11
-local Director <const> = Director -- 11
+local Keyboard <const> = Keyboard -- 11
+local Controller <const> = Controller -- 11
+local emit <const> = emit -- 11
 local table <const> = table -- 11
 local Text <const> = Text -- 11
 local Observer <const> = Observer -- 11
@@ -36,27 +36,20 @@ local zombieGroup = Group({ -- 21
 	"unit" -- 21
 }) -- 21
 local userControl = false -- 22
-local playerChoice = 1 -- 23
-local controlChoice -- 24
-do -- 24
-	local _exp_0 = App.platform -- 24
-	if "iOS" == _exp_0 or "Android" == _exp_0 or "macOS" == _exp_0 then -- 25
-		controlChoice = 0 -- 25
-	else -- 26
-		controlChoice = 1 -- 26
-	end -- 24
-end -- 24
+local characters = { -- 23
+	"KidM", -- 23
+	"KidW", -- 23
+	"Zombie" -- 23
+} -- 23
+local playerChoice = 1 -- 24
+local toggleRequested = false -- 25
+world:gslot("ToggleManual", function() -- 26
+	toggleRequested = true -- 26
+end) -- 26
 local camZoom = world.camera.zoom -- 27
 local decisions = { } -- 28
 local showDecisionTrace = false -- 29
 local lastDecisionTree = "" -- 30
-local _anon_func_0 = function(controlChoice) -- 139
-	if controlChoice == 1 then -- 139
-		return "Keyboard: Left(A), Right(D), Shoot(J), Jump(K)" -- 140
-	else -- 141
-		return "TouchPad: Use buttons in lower screen to control unit." -- 141
-	end -- 139
-end -- 139
 world:schedule(function() -- 31
 	local width = App.visualSize.width -- 32
 	SetNextWindowPos(Vec2(width - 250, 10), "FirstUseEver") -- 33
@@ -106,204 +99,176 @@ world:schedule(function() -- 31
 				self.unit.receivingDecisionTrace = showDecisionTrace -- 59
 			end) -- 59
 		end -- 58
-		changed, userControl = Checkbox("Take Control (Enter / Start)", userControl) -- 60
-		if Keyboard:isKeyDown("Return") or Controller:isButtonDown(0, "start") then -- 61
-			userControl = not userControl -- 62
-			changed = true -- 63
+		local _ -- 60
+		changed, _ = Checkbox("Take Control (Enter / Start)", userControl) -- 60
+		if changed then -- 61
+			toggleRequested = true -- 61
 		end -- 61
-		Store.manualControl = userControl -- 64
-		if userControl then -- 65
-			if Store.controlPlayer == "Zombie" and not playerGroup:each(function(self) -- 67
-				if self.unit.tag == "Zombie" then -- 68
-					if self.hp <= 0 then -- 69
-						self.player = nil -- 70
-						self.unit.children.last:removeFromParent() -- 71
-						self.unit.decisionTree = "" -- 72
-						self.unit.tag = "ZombieDead" -- 73
-						return false -- 74
-					else -- 75
-						return true -- 75
-					end -- 69
-				end -- 68
-				return false -- 76
-			end) then -- 66
-				zombieGroup:each(function(self) -- 77
-					if self.hp <= 0 then -- 78
-						return false -- 78
-					end -- 78
-					self.player = true -- 79
-					self.zombie = nil -- 80
-					do -- 81
-						local _with_0 = self.unit -- 81
-						_with_0.tag = "Zombie" -- 82
-						_with_0.group = PlayerGroup -- 83
-						_with_0.decisionTree = "AI_PlayerControl" -- 84
-						_with_0.sensity = 0 -- 85
-						_with_0:addChild(Star({ -- 87
-							y = 100, -- 87
-							size = 18, -- 88
-							borderColor = 0xffff8800, -- 89
-							fillColor = 0x66ff8800, -- 90
-							fillOrder = 1, -- 91
-							lineOrder = 2 -- 92
-						})) -- 86
-						world.camera.followTarget = _with_0 -- 81
-					end -- 81
-					return true -- 94
-				end) -- 77
-			end -- 66
-			Separator() -- 95
-			local pressedA, choice = RadioButton("Male", playerChoice, 0) -- 96
-			if pressedA then -- 97
-				playerChoice = choice -- 97
-			end -- 97
-			local pressedB -- 98
-			pressedB, choice = RadioButton("Female", playerChoice, 1) -- 98
-			if pressedB then -- 99
-				playerChoice = choice -- 99
-			end -- 99
-			local pressedC -- 100
-			pressedC, choice = RadioButton("Zombie", playerChoice, 2) -- 100
-			if pressedC then -- 101
-				playerChoice = choice -- 101
-			end -- 101
-			if pressedA or pressedB or pressedC or changed then -- 102
-				if 0 == playerChoice then -- 104
-					Store.controlPlayer = "KidM" -- 104
-				elseif 1 == playerChoice then -- 105
-					Store.controlPlayer = "KidW" -- 105
-				elseif 2 == playerChoice then -- 106
-					Store.controlPlayer = "Zombie" -- 106
-				end -- 103
-				if Store.controlPlayer == "Zombie" and not playerGroup:each(function(self) -- 108
-					return self.unit.tag == "Zombie" -- 108
-				end) then -- 107
-					zombieGroup:each(function(self) -- 109
-						self.player = true -- 110
-						self.zombie = nil -- 111
-						do -- 112
-							local _with_0 = self.unit -- 112
-							_with_0.tag = "Zombie" -- 113
-							_with_0.group = PlayerGroup -- 114
-							_with_0:addChild(Star({ -- 116
-								y = 100, -- 116
-								size = 18, -- 117
-								borderColor = 0xffff8800, -- 118
-								fillColor = 0x66ff8800, -- 119
-								fillOrder = 1, -- 120
-								lineOrder = 2 -- 121
-							})) -- 115
-						end -- 112
-						return true -- 123
-					end) -- 109
-				end -- 107
-				playerGroup:each(function(self) -- 124
-					if self.unit.tag == Store.controlPlayer then -- 125
-						self.unit.decisionTree = "AI_PlayerControl" -- 126
-						self.unit.sensity = 0 -- 127
-						world.camera.followTarget = self.unit -- 128
-					else -- 130
-						do -- 130
-							local _exp_0 = self.unit.tag -- 130
-							if "KidM" == _exp_0 then -- 131
-								self.unit.decisionTree = "AI_KidFollow" -- 131
-							elseif "KidW" == _exp_0 then -- 132
-								self.unit.decisionTree = "AI_KidSearch" -- 132
-							elseif "Zombie" == _exp_0 then -- 133
-								self.unit.decisionTree = "AI_Zombie" -- 133
-							end -- 130
-						end -- 130
-						self.unit.sensity = 0.1 -- 134
-					end -- 125
-				end) -- 124
-			end -- 102
-			if changed then -- 135
-				Store.keyboardEnabled = controlChoice == 1 -- 136
-				Director.ui.children.first.visible = controlChoice == 0 -- 137
-			end -- 135
-			Separator() -- 138
-			TextWrapped(_anon_func_0(controlChoice)) -- 139
-			Separator() -- 142
-			pressedA, choice = RadioButton("TouchPad", controlChoice, 0) -- 143
-			if pressedA then -- 144
-				controlChoice = choice -- 145
-				Store.keyboardEnabled = false -- 146
-				Director.ui:eachChild(function(self) -- 147
-					self.visible = true -- 147
-				end) -- 147
-			end -- 144
-			pressedB, choice = RadioButton("Keyboard", controlChoice, 1) -- 148
-			if pressedB then -- 149
-				controlChoice = choice -- 150
-				Store.keyboardEnabled = true -- 151
-				Director.ui.children.first.visible = false -- 152
-			end -- 149
-		elseif changed then -- 153
-			playerGroup:each(function(self) -- 154
-				do -- 155
-					local _exp_0 = self.unit.tag -- 155
-					if "KidM" == _exp_0 then -- 156
-						self.unit.decisionTree = "AI_KidFollow" -- 156
-					elseif "KidW" == _exp_0 then -- 157
-						self.unit.decisionTree = "AI_KidSearch" -- 157
-					elseif "Zombie" == _exp_0 then -- 158
-						self.unit.decisionTree = "AI_Zombie" -- 158
-					end -- 155
-				end -- 155
-				self.unit.sensity = 0.1 -- 159
-			end) -- 154
-			Store.keyboardEnabled = false -- 160
-			Director.ui.children.first.visible = false -- 161
-		end -- 65
+		if userControl then -- 62
+			Separator() -- 63
+			_, playerChoice = RadioButton("Male", playerChoice, 0) -- 64
+			_, playerChoice = RadioButton("Female", playerChoice, 1) -- 65
+			_, playerChoice = RadioButton("Zombie", playerChoice, 2) -- 66
+			return TextWrapped("Move A/D, shoot J/X, jump K/A. Tab or Y switches character.") -- 67
+		end -- 62
 	end) -- 35
-	local target = world.camera.followTarget -- 163
-	if target then -- 164
-		local player = target.entity -- 165
-		local decisionTrace = player.decisionTrace -- 166
-		local lastDecision = decisions[#decisions] -- 167
-		if lastDecision ~= decisionTrace then -- 168
-			decisions[#decisions + 1] = decisionTrace -- 169
-		end -- 168
-		if #decisions > 5 then -- 170
-			table.remove(decisions, 1) -- 170
-		end -- 170
-		lastDecisionTree = target.decisionTree -- 171
-	end -- 164
-	if showDecisionTrace then -- 173
-		SetNextWindowPos(Vec2(width / 2 - 200, 10), "FirstUseEver") -- 174
-		SetNextWindowSize(Vec2(400, 160), "FirstUseEver") -- 175
-		return Begin("Decision Trace (" .. tostring(lastDecisionTree) .. ")", { -- 176
-			"NoSavedSettings" -- 176
-		}, function() -- 176
-			return Text(table.concat(decisions, "\n")) -- 177
-		end) -- 176
-	end -- 173
+	local changed = toggleRequested or Keyboard:isKeyDown("Return") or Controller:isButtonDown(0, "start") -- 70
+	if changed then -- 71
+		toggleRequested = false -- 72
+		userControl = not userControl -- 73
+		Store.manualControl = userControl -- 74
+		emit("ManualChanged", userControl) -- 75
+	end -- 71
+	if userControl then -- 76
+		if Keyboard:isKeyDown("Tab") or Controller:isButtonDown(0, "y") then -- 77
+			playerChoice = (playerChoice + 1) % 3 -- 78
+		end -- 77
+		if Store.controlPlayer == "Zombie" and not playerGroup:each(function(self) -- 80
+			if self.unit.tag == "Zombie" then -- 81
+				if self.hp <= 0 then -- 82
+					self.player = nil -- 83
+					self.unit.children.last:removeFromParent() -- 84
+					self.unit.decisionTree = "" -- 85
+					self.unit.tag = "ZombieDead" -- 86
+					return false -- 87
+				else -- 88
+					return true -- 88
+				end -- 82
+			end -- 81
+			return false -- 89
+		end) then -- 79
+			zombieGroup:each(function(self) -- 90
+				if self.hp <= 0 then -- 91
+					return false -- 91
+				end -- 91
+				self.player = true -- 92
+				self.zombie = nil -- 93
+				do -- 94
+					local _with_0 = self.unit -- 94
+					_with_0.tag = "Zombie" -- 95
+					_with_0.group = PlayerGroup -- 96
+					_with_0.decisionTree = "AI_PlayerControl" -- 97
+					_with_0.sensity = 0 -- 98
+					_with_0:addChild(Star({ -- 100
+						y = 100, -- 100
+						size = 18, -- 101
+						borderColor = 0xffff8800, -- 102
+						fillColor = 0x66ff8800, -- 103
+						fillOrder = 1, -- 104
+						lineOrder = 2 -- 105
+					})) -- 99
+					world.camera.followTarget = _with_0 -- 94
+				end -- 94
+				return true -- 107
+			end) -- 90
+		end -- 79
+		if changed or Store.controlPlayer ~= characters[playerChoice + 1] then -- 108
+			Store.controlPlayer = characters[playerChoice + 1] -- 109
+			if Store.controlPlayer == "Zombie" and not playerGroup:each(function(self) -- 111
+				return self.unit.tag == "Zombie" -- 111
+			end) then -- 110
+				zombieGroup:each(function(self) -- 112
+					self.player = true -- 113
+					self.zombie = nil -- 114
+					do -- 115
+						local _with_0 = self.unit -- 115
+						_with_0.tag = "Zombie" -- 116
+						_with_0.group = PlayerGroup -- 117
+						_with_0:addChild(Star({ -- 119
+							y = 100, -- 119
+							size = 18, -- 120
+							borderColor = 0xffff8800, -- 121
+							fillColor = 0x66ff8800, -- 122
+							fillOrder = 1, -- 123
+							lineOrder = 2 -- 124
+						})) -- 118
+					end -- 115
+					return true -- 126
+				end) -- 112
+			end -- 110
+			playerGroup:each(function(self) -- 127
+				if self.unit.tag == Store.controlPlayer then -- 128
+					self.unit.decisionTree = "AI_PlayerControl" -- 129
+					self.unit.sensity = 0 -- 130
+					world.camera.followTarget = self.unit -- 131
+				else -- 133
+					do -- 133
+						local _exp_0 = self.unit.tag -- 133
+						if "KidM" == _exp_0 then -- 134
+							self.unit.decisionTree = "AI_KidFollow" -- 134
+						elseif "KidW" == _exp_0 then -- 135
+							self.unit.decisionTree = "AI_KidSearch" -- 135
+						elseif "Zombie" == _exp_0 then -- 136
+							self.unit.decisionTree = "AI_Zombie" -- 136
+						end -- 133
+					end -- 133
+					self.unit.sensity = 0.1 -- 137
+				end -- 128
+			end) -- 127
+		end -- 108
+	elseif changed then -- 138
+		playerGroup:each(function(self) -- 139
+			do -- 140
+				local _exp_0 = self.unit.tag -- 140
+				if "KidM" == _exp_0 then -- 141
+					self.unit.decisionTree = "AI_KidFollow" -- 141
+				elseif "KidW" == _exp_0 then -- 142
+					self.unit.decisionTree = "AI_KidSearch" -- 142
+				elseif "Zombie" == _exp_0 then -- 143
+					self.unit.decisionTree = "AI_Zombie" -- 143
+				end -- 140
+			end -- 140
+			self.unit.sensity = 0.1 -- 144
+		end) -- 139
+	end -- 76
+	local target = world.camera.followTarget -- 146
+	if target then -- 147
+		local player = target.entity -- 148
+		local decisionTrace = player.decisionTrace -- 149
+		local lastDecision = decisions[#decisions] -- 150
+		if lastDecision ~= decisionTrace then -- 151
+			decisions[#decisions + 1] = decisionTrace -- 152
+		end -- 151
+		if #decisions > 5 then -- 153
+			table.remove(decisions, 1) -- 153
+		end -- 153
+		lastDecisionTree = target.decisionTree -- 154
+	end -- 147
+	if showDecisionTrace then -- 156
+		SetNextWindowPos(Vec2(width / 2 - 200, 10), "FirstUseEver") -- 157
+		SetNextWindowSize(Vec2(400, 160), "FirstUseEver") -- 158
+		return Begin("Decision Trace (" .. tostring(lastDecisionTree) .. ")", { -- 159
+			"NoSavedSettings" -- 159
+		}, function() -- 159
+			return Text(table.concat(decisions, "\n")) -- 160
+		end) -- 159
+	end -- 156
 end) -- 31
-do -- 179
-	local _with_0 = Observer("Add", { -- 179
-		"group", -- 179
-		"unit", -- 179
-		"player", -- 179
-		"stared" -- 179
-	}) -- 179
-	_with_0:watch(function(_entity, _group, unit) -- 180
-		unit:addChild(Star({ -- 182
-			y = 100, -- 182
-			size = 18, -- 183
-			borderColor = 0xff66ccff, -- 184
-			fillColor = 0x6666ccff, -- 185
-			fillOrder = 1, -- 186
-			lineOrder = 2 -- 187
-		})) -- 181
-		return false -- 180
-	end) -- 180
-end -- 179
-local _with_0 = Observer("Add", { -- 190
-	"unit", -- 190
-	"player" -- 190
-}) -- 190
-_with_0:watch(function(_entity, unit) -- 191
-	unit.receivingDecisionTrace = true -- 191
-	return false -- 191
-end) -- 191
-return _with_0 -- 190
+do -- 162
+	local _with_0 = Observer("Add", { -- 162
+		"group", -- 162
+		"unit", -- 162
+		"player", -- 162
+		"stared" -- 162
+	}) -- 162
+	_with_0:watch(function(_entity, _group, unit) -- 163
+		unit:addChild(Star({ -- 165
+			y = 100, -- 165
+			size = 18, -- 166
+			borderColor = 0xff66ccff, -- 167
+			fillColor = 0x6666ccff, -- 168
+			fillOrder = 1, -- 169
+			lineOrder = 2 -- 170
+		})) -- 164
+		return false -- 163
+	end) -- 163
+end -- 162
+local _with_0 = Observer("Add", { -- 173
+	"unit", -- 173
+	"player" -- 173
+}) -- 173
+_with_0:watch(function(_entity, unit) -- 174
+	unit.receivingDecisionTrace = true -- 174
+	return false -- 174
+end) -- 174
+return _with_0 -- 173

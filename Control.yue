@@ -21,7 +21,7 @@ applyControl = (key, flag) ->
 	if player := playerGroup\find => @unit.tag == Store.controlPlayer
 		player.unit.data[key] = flag
 
-with AlignNode true
+pad = with AlignNode true
 	\css 'flex-direction: column-reverse'
 	.visible = false
 	\addChild with AlignNode!
@@ -83,7 +83,22 @@ with AlignNode true
 	\addTo with Director.ui
 		.renderGroup = true
 
-Store.keyboardEnabled = false
+with AlignNode true
+	\css "flex-direction: column; padding: 20"
+	\addChild with AlignNode!
+		\css "width: 72; height: 72"
+		\addChild with CircleButton {
+				text: "Play\nAI"
+				radius: 36
+				fontSize: 19
+			}
+			.position = Vec2 36,36
+			\slot "Tapped", -> emit "ToggleManual"
+	\addTo Director.ui
+pad\gslot "ManualChanged", (manual) ->
+	pad.visible = manual
+	touch = {}
+
 keyboardControl = ->
 	return unless Store.manualControl
 	applyControl "keyLeft", touch.keyLeft or Keyboard\isKeyPressed("A") or Controller\isButtonPressed(0, "dpleft") or Controller\getAxis(0, "leftx") < -0.3

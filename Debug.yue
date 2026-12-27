@@ -20,10 +20,10 @@ store:Store = Data
 playerGroup = Group ["player", "unit"]
 zombieGroup = Group ["zombie", "unit"]
 userControl = false
+characters = {"KidM", "KidW", "Zombie"}
 playerChoice = 1
-controlChoice = switch App.platform
-	when "iOS", "Android", "macOS" then 0
-	else 1
+toggleRequested = false
+world\gslot "ToggleManual", -> toggleRequested = true
 camZoom = world.camera.zoom
 decisions = []
 showDecisionTrace = false
@@ -57,32 +57,64 @@ world\schedule ->
 		changed, showDecisionTrace = Checkbox "AI Debug", showDecisionTrace
 		if changed
 			playerGroup\each => @unit.receivingDecisionTrace = showDecisionTrace
-		changed, userControl = Checkbox "Take Control (Enter / Start)", userControl
-		if Keyboard\isKeyDown("Return") or Controller\isButtonDown(0, "start")
-			userControl = not userControl
-			changed = true
-		Store.manualControl = userControl
+		changed, _ = Checkbox "Take Control (Enter / Start)", userControl
+		toggleRequested = true if changed
 		if userControl
+			Separator!
+			_, playerChoice = RadioButton "Male", playerChoice, 0
+			_, playerChoice = RadioButton "Female", playerChoice, 1
+			_, playerChoice = RadioButton "Zombie", playerChoice, 2
+			TextWrapped "Move A/D, shoot J/X, jump K/A. Tab or Y switches character."
+
+	-- Manual play remains available when the debug window is hidden.
+	changed = toggleRequested or Keyboard\isKeyDown("Return") or Controller\isButtonDown(0, "start")
+	if changed
+		toggleRequested = false
+		userControl = not userControl
+		Store.manualControl = userControl
+		emit "ManualChanged", userControl
+	if userControl
+		if Keyboard\isKeyDown("Tab") or Controller\isButtonDown(0, "y")
+			playerChoice = (playerChoice + 1) % 3
+		if Store.controlPlayer == "Zombie" and
+			not playerGroup\each =>
+				if @unit.tag == "Zombie"
+					if @hp <= 0
+						@player = nil
+						@unit.children.last\removeFromParent!
+						@unit.decisionTree = ""
+						@unit.tag = "ZombieDead"
+						return false
+					else return true
+				return false
+			zombieGroup\each =>
+				return false if @hp <= 0
+				@player = true
+				@zombie = nil
+				world.camera.followTarget = with @unit
+					.tag = "Zombie"
+					.group = PlayerGroup
+					.decisionTree = "AI_PlayerControl"
+					.sensity = 0
+					\addChild Star {
+						y: 100
+						size: 18
+						borderColor: 0xffff8800
+						fillColor: 0x66ff8800
+						fillOrder: 1
+						lineOrder: 2
+					}
+				true
+		if changed or Store.controlPlayer ~= characters[playerChoice + 1]
+			Store.controlPlayer = characters[playerChoice + 1]
 			if Store.controlPlayer == "Zombie" and
-				not playerGroup\each =>
-					if @unit.tag == "Zombie"
-						if @hp <= 0
-							@player = nil
-							@unit.children.last\removeFromParent!
-							@unit.decisionTree = ""
-							@unit.tag = "ZombieDead"
-							return false
-						else return true
-					return false
+				not playerGroup\each => @unit.tag == "Zombie"
 				zombieGroup\each =>
-					return false if @hp <= 0
 					@player = true
 					@zombie = nil
-					world.camera.followTarget = with @unit
+					with @unit
 						.tag = "Zombie"
 						.group = PlayerGroup
-						.decisionTree = "AI_PlayerControl"
-						.sensity = 0
 						\addChild Star {
 							y: 100
 							size: 18
@@ -92,73 +124,24 @@ world\schedule ->
 							lineOrder: 2
 						}
 					true
-			Separator!
-			pressedA, choice = RadioButton "Male", playerChoice, 0
-			playerChoice = choice if pressedA
-			pressedB, choice = RadioButton "Female", playerChoice, 1
-			playerChoice = choice if pressedB
-			pressedC, choice = RadioButton "Zombie", playerChoice, 2
-			playerChoice = choice if pressedC
-			if pressedA or pressedB or pressedC or changed
-				Store.controlPlayer = switch playerChoice
-					when 0 then "KidM"
-					when 1 then "KidW"
-					when 2 then "Zombie"
-				if Store.controlPlayer == "Zombie" and
-					not playerGroup\each => @unit.tag == "Zombie"
-					zombieGroup\each =>
-						@player = true
-						@zombie = nil
-						with @unit
-							.tag = "Zombie"
-							.group = PlayerGroup
-							\addChild Star {
-								y: 100
-								size: 18
-								borderColor: 0xffff8800
-								fillColor: 0x66ff8800
-								fillOrder: 1
-								lineOrder: 2
-							}
-						true
-				playerGroup\each =>
-					if @unit.tag == Store.controlPlayer
-						@unit.decisionTree = "AI_PlayerControl"
-						@unit.sensity = 0
-						world.camera.followTarget = @unit
-					else
-						@unit.decisionTree = switch @unit.tag
-							when "KidM" then "AI_KidFollow"
-							when "KidW" then "AI_KidSearch"
-							when "Zombie" then "AI_Zombie"
-						@unit.sensity = 0.1
-			if changed
-				Store.keyboardEnabled = controlChoice == 1
-				Director.ui.children.first.visible = controlChoice == 0
-			Separator!
-			TextWrapped if controlChoice == 1
-				"Keyboard: Left(A), Right(D), Shoot(J), Jump(K)"
-			else "TouchPad: Use buttons in lower screen to control unit."
-			Separator!
-			pressedA, choice = RadioButton "TouchPad", controlChoice, 0
-			if pressedA
-				controlChoice = choice
-				Store.keyboardEnabled = false
-				Director.ui\eachChild => @visible = true
-			pressedB, choice = RadioButton "Keyboard", controlChoice, 1
-			if pressedB
-				controlChoice = choice
-				Store.keyboardEnabled = true
-				Director.ui.children.first.visible = false
-		elseif changed
 			playerGroup\each =>
-				@unit.decisionTree = switch @unit.tag
-					when "KidM" then "AI_KidFollow"
-					when "KidW" then "AI_KidSearch"
-					when "Zombie" then "AI_Zombie"
-				@unit.sensity = 0.1
-			Store.keyboardEnabled = false
-			Director.ui.children.first.visible = false
+				if @unit.tag == Store.controlPlayer
+					@unit.decisionTree = "AI_PlayerControl"
+					@unit.sensity = 0
+					world.camera.followTarget = @unit
+				else
+					@unit.decisionTree = switch @unit.tag
+						when "KidM" then "AI_KidFollow"
+						when "KidW" then "AI_KidSearch"
+						when "Zombie" then "AI_Zombie"
+					@unit.sensity = 0.1
+	elseif changed
+		playerGroup\each =>
+			@unit.decisionTree = switch @unit.tag
+				when "KidM" then "AI_KidFollow"
+				when "KidW" then "AI_KidSearch"
+				when "Zombie" then "AI_Zombie"
+			@unit.sensity = 0.1
 
 	target = world.camera.followTarget
 	if target

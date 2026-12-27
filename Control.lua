@@ -9,6 +9,7 @@ local Vec2 <const> = Vec2 -- 11
 local Size <const> = Size -- 11
 local math <const> = math -- 11
 local Director <const> = Director -- 11
+local emit <const> = emit -- 11
 local Keyboard <const> = Keyboard -- 11
 local Controller <const> = Controller -- 11
 local Node <const> = Node -- 11
@@ -31,6 +32,7 @@ applyControl = function(key, flag) -- 20
 		player.unit.data[key] = flag -- 22
 	end -- 21
 end -- 20
+local pad -- 24
 do -- 24
 	local _with_0 = AlignNode(true) -- 24
 	_with_0:css('flex-direction: column-reverse') -- 25
@@ -137,18 +139,44 @@ do -- 24
 		_with_1.renderGroup = true -- 84
 		return _with_1 -- 83
 	end)()) -- 83
+	pad = _with_0 -- 24
 end -- 24
-Store.keyboardEnabled = false -- 86
-local keyboardControl -- 87
-keyboardControl = function() -- 87
-	if not Store.manualControl then -- 88
-		return -- 88
-	end -- 88
-	applyControl("keyLeft", touch.keyLeft or Keyboard:isKeyPressed("A") or Controller:isButtonPressed(0, "dpleft") or Controller:getAxis(0, "leftx") < -0.3) -- 89
-	applyControl("keyRight", touch.keyRight or Keyboard:isKeyPressed("D") or Controller:isButtonPressed(0, "dpright") or Controller:getAxis(0, "leftx") > 0.3) -- 90
-	applyControl("keyUp", touch.keyUp or Keyboard:isKeyPressed("K") or Controller:isButtonPressed(0, "a")) -- 91
-	return applyControl("keyShoot", touch.keyShoot or Keyboard:isKeyPressed("J") or Controller:isButtonPressed(0, "x")) -- 92
-end -- 87
-local _with_0 = Node() -- 94
-_with_0:schedule(keyboardControl) -- 95
-return _with_0 -- 94
+do -- 86
+	local _with_0 = AlignNode(true) -- 86
+	_with_0:css("flex-direction: column; padding: 20") -- 87
+	_with_0:addChild((function() -- 88
+		local _with_1 = AlignNode() -- 88
+		_with_1:css("width: 72; height: 72") -- 89
+		_with_1:addChild((function() -- 90
+			local _with_2 = CircleButton({ -- 91
+				text = "Play\nAI", -- 91
+				radius = 36, -- 92
+				fontSize = 19 -- 93
+			}) -- 90
+			_with_2.position = Vec2(36, 36) -- 95
+			_with_2:slot("Tapped", function() -- 96
+				return emit("ToggleManual") -- 96
+			end) -- 96
+			return _with_2 -- 90
+		end)()) -- 90
+		return _with_1 -- 88
+	end)()) -- 88
+	_with_0:addTo(Director.ui) -- 97
+end -- 86
+pad:gslot("ManualChanged", function(manual) -- 98
+	pad.visible = manual -- 99
+	touch = { } -- 100
+end) -- 98
+local keyboardControl -- 102
+keyboardControl = function() -- 102
+	if not Store.manualControl then -- 103
+		return -- 103
+	end -- 103
+	applyControl("keyLeft", touch.keyLeft or Keyboard:isKeyPressed("A") or Controller:isButtonPressed(0, "dpleft") or Controller:getAxis(0, "leftx") < -0.3) -- 104
+	applyControl("keyRight", touch.keyRight or Keyboard:isKeyPressed("D") or Controller:isButtonPressed(0, "dpright") or Controller:getAxis(0, "leftx") > 0.3) -- 105
+	applyControl("keyUp", touch.keyUp or Keyboard:isKeyPressed("K") or Controller:isButtonPressed(0, "a")) -- 106
+	return applyControl("keyShoot", touch.keyShoot or Keyboard:isKeyPressed("J") or Controller:isButtonPressed(0, "x")) -- 107
+end -- 102
+local _with_0 = Node() -- 109
+_with_0:schedule(keyboardControl) -- 110
+return _with_0 -- 109
